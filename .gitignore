@@ -2,6 +2,7 @@ temp/
 /gen/
 output_Win32_*/
 output_x64_*/
+output_arm64_*/
 examples/prebuilt/
 .vs/
 m4/

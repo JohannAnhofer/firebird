@@ -126,6 +126,11 @@ for %%v in (firebird plugins) do (
 	@copy %FB_ROOT_PATH%\extern\zlib\%FB_TARGET_PLATFORM%\*.dll %FB_BIN_DIR% >nul 2>&1
 )
 
+:: With system ICU/zlib, optionally deploy their DLLs from FBBUILD_SYSTEM_BIN_DIR
+:: (e.g. <vcpkg>\installed\arm64-windows\bin), so that the kits are self-contained.
+@if defined FBBUILD_SYSTEM_BIN_DIR call :system_dlls
+@if "%FB_CLIENT_ONLY%"=="" call set_icu_versions.bat %FB_BIN_DIR%\intl\fbintl.conf
+
 @if "%FB_CLIENT_ONLY%"=="" (
 	::=======
 	call :databases
@@ -216,6 +221,33 @@ for %%v in (firebird plugins) do (
 	@echo     ^<FbTomMathDefines^>HAVE_TOMMATH_1_2_API;^</FbTomMathDefines^>>> "%SYSLIBS_PROPS%"
 )
 @del "%TOMMATH_PROBE%" 2>nul
+@goto :EOF
+
+::===================
+:: Deploy system ICU/zlib DLLs from FBBUILD_SYSTEM_BIN_DIR into FB_BIN_DIR
+:system_dlls
+@if not exist "%FBBUILD_SYSTEM_BIN_DIR%\" (
+	echo FBBUILD_SYSTEM_BIN_DIR "%FBBUILD_SYSTEM_BIN_DIR%" does not exist, no system DLLs deployed.
+	goto :EOF
+)
+@if defined FBBUILD_WITH_SYSTEM_ICU (
+	echo Deploying system ICU from %FBBUILD_SYSTEM_BIN_DIR%
+	for %%v in (icuuc icuin icudt) do (
+		copy "%FBBUILD_SYSTEM_BIN_DIR%\%%v*.dll" %FB_BIN_DIR% >nul 2>&1
+		if errorlevel 1 echo    WARNING: %%v*.dll not found in %FBBUILD_SYSTEM_BIN_DIR%
+	)
+)
+:: Firebird loads zlib as zlib1.dll; some zlib builds (e.g. current vcpkg) name it libz.dll
+@if defined FBBUILD_WITH_SYSTEM_ZLIB (
+	echo Deploying system zlib from %FBBUILD_SYSTEM_BIN_DIR%
+	if exist "%FBBUILD_SYSTEM_BIN_DIR%\zlib1.dll" (
+		copy "%FBBUILD_SYSTEM_BIN_DIR%\zlib1.dll" %FB_BIN_DIR% >nul
+	) else if exist "%FBBUILD_SYSTEM_BIN_DIR%\libz.dll" (
+		copy "%FBBUILD_SYSTEM_BIN_DIR%\libz.dll" %FB_BIN_DIR%\zlib1.dll >nul
+	) else (
+		echo    WARNING: neither zlib1.dll nor libz.dll found in %FBBUILD_SYSTEM_BIN_DIR%
+	)
+)
 @goto :EOF
 
 ::===================

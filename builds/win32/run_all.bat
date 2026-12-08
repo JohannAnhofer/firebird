@@ -108,6 +108,14 @@ goto :END
 @echo    WITH_SYSTEM_ICU - use ICU headers from the system include path and do not
 @echo                      distribute ICU libraries and icudt (instead of extern\icu)
 @echo.
+@echo    Environment variables for WITH_SYSTEM_ICU / WITH_SYSTEM_ZLIB:
+@echo      FBBUILD_SYSTEM_INCLUDE_DIR - extra include directory with the ICU/zlib headers
+@echo      FBBUILD_SYSTEM_BIN_DIR     - directory with the ICU/zlib DLLs (for example
+@echo                                   vcpkg\installed\arm64-windows\bin). If set, the
+@echo                                   DLLs are distributed with the build (libz.dll is
+@echo                                   renamed to zlib1.dll) and icu_versions in
+@echo                                   fbintl.conf is set to the distributed ICU version.
+@echo.
 @echo    REALCLEAN - Run CLEAN_ALL.BAT REALCLEAN
 @echo                This will do a deeper clean.
 @echo                Recommended for multi-platform builds
