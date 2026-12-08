@@ -257,6 +257,45 @@ jobs:
           call run_all.bat PDB WITH_SYSTEM_ICU WITH_SYSTEM_ZLIB
           call run_tests.bat
 
+      # The unit tests do not load ICU collations: check that the build output ships
+      # ICU/zlib and that UNICODE collations work with them (embedded, no vcpkg in PATH).
+      - name: Check ICU collations and zlib
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = "$env:GITHUB_WORKSPACE\output_arm64_release"
+          # Use only what the build output ships: no vcpkg directories in PATH
+          $env:PATH = "$env:SystemRoot\system32;$env:SystemRoot"
+          foreach ($f in 'zlib1.dll', 'icuuc*.dll', 'icuin*.dll', 'icudt*.dll') {
+            if (-not (Test-Path "$out\$f")) { throw "$f is missing in $out" }
+          }
+          if (Select-String -Path "$out\intl\fbintl.conf" -Pattern 'icu_versions\s*=\s*default' -Quiet) {
+            throw "icu_versions is not pinned in $out\intl\fbintl.conf"
+          }
+          $db = "$env:RUNNER_TEMP\icu_check.fdb"
+          $sql = "$env:RUNNER_TEMP\icu_check.sql"
+          Remove-Item $db -ErrorAction Ignore
+          @"
+          CREATE DATABASE '$db' DEFAULT CHARACTER SET UTF8;
+          CREATE TABLE t (s VARCHAR(10) COLLATE UNICODE_CI_AI);
+          INSERT INTO t VALUES ('apfel');
+          INSERT INTO t VALUES ('Apfel');
+          INSERT INTO t VALUES ('Birne');
+          CREATE EXCEPTION e_check 'UNICODE_CI_AI comparison failed';
+          COMMIT;
+          SET TERM ^;
+          EXECUTE BLOCK AS
+          BEGIN
+            IF ((SELECT COUNT(*) FROM t WHERE s = 'APFEL') <> 2) THEN EXCEPTION e_check;
+          END^
+          SET TERM ;^
+          DROP DATABASE;
+          "@ | Set-Content -Encoding ascii $sql
+          $env:ISC_USER = 'SYSDBA'
+          & "$out\isql.exe" -q -bail -i $sql
+          if ($LASTEXITCODE -ne 0) { throw "isql failed with exit code $LASTEXITCODE" }
+          Write-Host 'ICU collation check passed'
+
       - name: Upload zip
         uses: actions/upload-artifact@v4
         with:
