@@ -245,6 +245,7 @@ jobs:
         shell: cmd
         env:
           FBBUILD_SYSTEM_INCLUDE_DIR: C:\vcpkg\installed\arm64-windows\include
+          FBBUILD_SYSTEM_BIN_DIR: C:\vcpkg\installed\arm64-windows\bin
           VS_SCRIPT: C:\Program Files\Microsoft Visual Studio\%VS_VERSION_NUMBER%\Enterprise\Common7\Tools\VsDevCmd.bat
         run: |
           set SEVENZIP=C:\Program Files\7-Zip
